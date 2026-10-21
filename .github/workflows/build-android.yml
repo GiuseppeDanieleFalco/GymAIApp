@@ -41,7 +41,9 @@ jobs:
 
       - name: Build APK with Gradle
         env:
-          EXPO_PUBLIC_AI_KEY: ${{ secrets.EXPO_PUBLIC_AI_KEY }}
+          EXPO_PUBLIC_DEEPSEEK_KEY: ${{ secrets.EXPO_PUBLIC_DEEPSEEK_KEY }}
+          EXPO_PUBLIC_GROQ_KEY: ${{ secrets.EXPO_PUBLIC_GROQ_KEY }}
+          EXPO_PUBLIC_GEMINI_KEY: ${{ secrets.EXPO_PUBLIC_GEMINI_KEY }}
         run: |
           cd android
           chmod +x gradlew
