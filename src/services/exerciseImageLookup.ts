@@ -9,6 +9,17 @@
  * Images:  https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/exercises/<path>
  */
 
+
+// Mappa di sinonimi comuni che l'IA tende a generare vs il nome reale nel DB yuhonas
+const COMMON_SYNONYMS: Record<string, string> = {
+    "closed grip bench press": "Close-Grip Barbell Bench Press",
+    "close grip bench press": "Close-Grip Barbell Bench Press",
+    "bicep curl": "Dumbbell Bicep Curl",
+    "overhead press": "Barbell Overhead Press",
+    "lat pulldown": "Cable Lat Pulldown",
+    // Aggiungi qui altri sinonimi se li noti durante i test
+};
+
 const EXERCISE_DB_URL =
     'https://raw.githubusercontent.com/yuhonas/free-exercise-db/main/dist/exercises.json';
 export const IMAGE_BASE_URL =
@@ -66,6 +77,36 @@ export async function searchExercises(query: string, limit = 8): Promise<Exercis
 export async function findExerciseMetadata(exerciseName: string): Promise<ExerciseDbEntry | null> {
     const db = await loadExerciseDb();
     if (db.length === 0) return null;
+    if (!exerciseName) return null;
+
+    const cleanInput = exerciseName.toLowerCase().trim();
+
+    // 1. Controlla prima nei sinonimi noti
+    if (COMMON_SYNONYMS[cleanInput]) {
+        const mappedName = COMMON_SYNONYMS[cleanInput];
+        const match = db.find((ex: any) => ex.name.toLowerCase() === mappedName.toLowerCase());
+        if (match) return match;
+    }
+
+    // 2. Match esatto standard
+    let match = db.find(
+        (ex: any) => ex.name.toLowerCase() === cleanInput
+    );
+
+    // 3. Match parziale / per parole chiave (es. contiene sia "close-grip" che "bench press")
+    if (!match) {
+        const inputTokens = cleanInput.split(/[\s-]+/).filter(t => t.length > 2);
+
+        match = db.find((ex: any) => {
+            const dbNameLower = ex.name.toLowerCase();
+            // Verifica se il database contiene la maggior parte dei token generati dall'IA
+            const matchingTokensCount = inputTokens.filter(token => dbNameLower.includes(token)).length;
+            return matchingTokensCount >= Math.min(2, inputTokens.length);
+        });
+    }
+
+    return match || null;
+
     const search = exerciseName.toLowerCase().trim();
     return (
         db.find((e) => e.name.toLowerCase() === search) ??
@@ -73,6 +114,7 @@ export async function findExerciseMetadata(exerciseName: string): Promise<Exerci
         db.find((e) => e.name.length >= 4 && search.includes(e.name.toLowerCase())) ??
         null
     );
+
 }
 
 
@@ -120,3 +162,4 @@ export async function findExerciseImageUrls(exerciseName: string): Promise<strin
     }
     return [];
 }
+
