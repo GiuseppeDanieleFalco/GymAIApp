@@ -8,6 +8,8 @@ import {
     ActivityIndicator,
     Alert,
     Modal,
+    Image,
+    Share,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { WebView } from 'react-native-webview';
@@ -15,6 +17,7 @@ import { Ionicons } from '@expo/vector-icons';
 import { getWorkoutDetails, WorkoutItem, WorkoutExerciseItem } from '../database/workoutQueries';
 import { getDb } from '../database/db';
 import { colors } from '../theme/colors';
+import { IMAGE_BASE_URL } from '../services/exerciseImageLookup';
 
 const parseStringArray = (value: string | null | undefined): string[] => {
     try {
@@ -23,6 +26,37 @@ const parseStringArray = (value: string | null | undefined): string[] => {
     } catch {
         return [];
     }
+};
+
+const getExerciseImageUrls = (exercise: WorkoutExerciseItem): string[] => {
+    const storedImages = parseStringArray(exercise.images);
+    const images = storedImages.length > 0 ? storedImages : exercise.image_url ? [exercise.image_url] : [];
+    return images.map((image) =>
+        image.startsWith('http') ? image : `${IMAGE_BASE_URL}${image.replace(/^\/+/, '')}`
+    );
+};
+
+const ExerciseImages = ({ exercise }: { exercise: WorkoutExerciseItem }) => {
+    const imageUrls = getExerciseImageUrls(exercise);
+    if (imageUrls.length === 0) return null;
+
+    return (
+        <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.exerciseImagesRow}
+        >
+            {imageUrls.map((imageUrl, imageIndex) => (
+                <Image
+                    key={`${exercise.id}-image-${imageIndex}`}
+                    source={{ uri: imageUrl }}
+                    style={styles.exerciseImage}
+                    resizeMode="cover"
+                    accessibilityLabel={`Immagine ${imageIndex + 1} di ${exercise.exercise_name}`}
+                />
+            ))}
+        </ScrollView>
+    );
 };
 
 const ExerciseMetadata = ({ exercise }: { exercise: WorkoutExerciseItem }) => {
@@ -72,6 +106,45 @@ export default function WorkoutDetailScreen({ route, navigation }: any) {
     const [loading, setLoading] = useState<boolean>(true);
     const [videoSearchQuery, setVideoSearchQuery] = useState<string | null>(null);
 
+    const handleExportWorkout = async () => {
+        if (!workout) return;
+
+        const exerciseDetails = exercises.map((exercise, index) => {
+            const primaryMuscles = parseStringArray(exercise.primary_muscles);
+            const imageUrls = getExerciseImageUrls(exercise);
+            const details = [
+                `${index + 1}. ${exercise.exercise_name}`,
+                `   Serie: ${exercise.target_sets} | Ripetizioni: ${exercise.target_reps} | Recupero: ${exercise.rest_seconds}s`,
+                exercise.equipment ? `   Attrezzo: ${exercise.equipment}` : null,
+                primaryMuscles.length > 0
+                    ? `   Muscoli principali: ${primaryMuscles.join(', ')}`
+                    : null,
+                imageUrls.length > 0
+                    ? `   Immagini di riferimento: ${imageUrls.join(', ')}`
+                    : null,
+            ];
+            return details.filter(Boolean).join('\n');
+        });
+        const message = [
+            'Analizza questa scheda di allenamento: valuta struttura, volume, gruppi muscolari ed equilibrio; segnala eventuali criticità e suggerisci miglioramenti pratici. Non inventare dati mancanti.',
+            '',
+            `SCHEDA: ${workout.title}`,
+            workout.description ? `Descrizione: ${workout.description}` : null,
+            `Numero di esercizi: ${exercises.length}`,
+            '',
+            ...exerciseDetails,
+        ].filter(Boolean).join('\n');
+
+        try {
+            await Share.share(
+                { message, title: `Scheda: ${workout.title}` },
+                { dialogTitle: 'Esporta scheda per IA' }
+            );
+        } catch (error) {
+            console.error('Errore durante l\'esportazione della scheda:', error);
+            Alert.alert('Errore', 'Impossibile condividere la scheda.');
+        }
+    };
 
     // Funzione per eliminare la scheda con conferma
     const handleDeleteWorkout = () => {
@@ -157,6 +230,10 @@ export default function WorkoutDetailScreen({ route, navigation }: any) {
                             </View>
                         )}
                     </View>
+                    <TouchableOpacity style={styles.exportButton} onPress={handleExportWorkout}>
+                        <Ionicons name="share-outline" size={18} color={colors.primary} />
+                        <Text style={styles.exportButtonText}>Esporta scheda per IA</Text>
+                    </TouchableOpacity>
                     <View style={styles.actionRow}>
                         <TouchableOpacity
                             style={styles.editButton}
@@ -204,6 +281,8 @@ export default function WorkoutDetailScreen({ route, navigation }: any) {
                                 </TouchableOpacity>
                             </View>
                         </View>
+
+                        <ExerciseImages exercise={ex} />
 
                         <View style={styles.statsRow}>
                             <View style={styles.statBox}>
@@ -290,6 +369,19 @@ const styles = StyleSheet.create({
         marginRight: 8,
     },
     metaText: { fontSize: 12, fontWeight: '700', color: colors.primary, marginLeft: 4 },
+    exportButton: {
+        flexDirection: 'row',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 8,
+        backgroundColor: colors.primarySubtle,
+        borderWidth: 1,
+        borderColor: colors.primaryBorder,
+        borderRadius: 10,
+        paddingVertical: 11,
+        marginTop: 14,
+    },
+    exportButtonText: { fontSize: 14, fontWeight: '700', color: colors.primary },
     sectionHeader: { fontSize: 17, fontWeight: '800', color: '#1E293B', marginBottom: 12 },
     exerciseCard: {
         backgroundColor: '#FFFFFF',
@@ -317,6 +409,8 @@ const styles = StyleSheet.create({
     },
     exerciseName: { fontSize: 15, fontWeight: '700', color: '#0F172A' },
     equipmentText: { fontSize: 12, color: '#94A3B8', marginTop: 2 },
+    exerciseImagesRow: { gap: 8, paddingTop: 12 },
+    exerciseImage: { width: 120, height: 110, borderRadius: 10, backgroundColor: '#F1F5F9' },
     statsRow: {
         flexDirection: 'row',
         justifyContent: 'space-around',

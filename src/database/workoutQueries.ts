@@ -21,6 +21,7 @@ export interface WorkoutExerciseItem {
     target_reps: string;
     rest_seconds: number;
     order_index: number;
+    image_url?: string | null;
     primary_muscles?: string | null;
     secondary_muscles?: string | null;
     force?: string | null;
