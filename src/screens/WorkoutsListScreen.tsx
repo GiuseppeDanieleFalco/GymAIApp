@@ -215,6 +215,15 @@ export default function WorkoutsListScreen({ navigation }: any) {
                         <Ionicons name="stats-chart-outline" size={14} color={colors.secondary} />
                         <Text style={styles.historyBtnText}>Storico</Text>
                     </TouchableOpacity>
+                    <TouchableOpacity
+                        style={styles.settingsBtn}
+                        onPress={() => navigation.navigate('Settings')}
+                        activeOpacity={0.7}
+                        accessibilityRole="button"
+                        accessibilityLabel="Impostazioni"
+                    >
+                        <Ionicons name="settings-outline" size={17} color={colors.textSecondary} />
+                    </TouchableOpacity>
                 </View>
             </View>
 
@@ -359,6 +368,10 @@ const styles = StyleSheet.create({
         paddingHorizontal: 11, paddingVertical: 7, borderRadius: 20,
     },
     historyBtnText: { color: colors.secondary, fontWeight: '700', fontSize: 13 },
+    settingsBtn: {
+        width: 34, height: 34, borderRadius: 17,
+        backgroundColor: colors.cardMuted, alignItems: 'center', justifyContent: 'center',
+    },
 
     // List
     listContent: { padding: 16, paddingBottom: 100 },

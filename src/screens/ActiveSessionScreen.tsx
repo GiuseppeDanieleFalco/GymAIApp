@@ -24,6 +24,7 @@ import { findExerciseImageUrls, IMAGE_BASE_URL } from '../services/exerciseImage
 import { colors } from '../theme/colors';
 import HeaderBackButton from '../components/HeaderBackButton';
 import { useRestTimerNotifications } from '../hooks/useRestTimerNotifications';
+import { syncCompletedWorkout } from '../services/githubWorkoutSync';
 
 type RootStackParamList = {
     ActiveSession: { workoutId: string; workoutTitle: string };
@@ -63,6 +64,7 @@ export default function ActiveSessionScreen() {
     const [expandedInstructions, setExpandedInstructions] = useState<Record<string, boolean>>({});
 
     const isFinishing = useRef(false);
+    const isSavingSession = useRef(false);
 
     const appState = useRef(AppState.currentState);
     const lastBackgroundTime = useRef<number | null>(null);
@@ -398,6 +400,9 @@ export default function ActiveSessionScreen() {
             {
                 text: 'Salva e Termina',
                 onPress: async () => {
+                    if (isSavingSession.current) return;
+                    isSavingSession.current = true;
+
                     try {
                         const db = await getDb();
                         const sessionId = `session_${Date.now()}`;
@@ -448,13 +453,30 @@ export default function ActiveSessionScreen() {
                             }
                         }
 
+                        let syncMessage = 'Sessione salvata nello storico locale.';
+                        try {
+                            await syncCompletedWorkout({
+                                sessionId,
+                                workoutTitle,
+                                completedAt,
+                                durationSeconds: elapsedSeconds,
+                                exercises,
+                            });
+                            syncMessage += ' Sincronizzazione GitHub completata.';
+                        } catch (syncError) {
+                            console.error('Errore durante la sincronizzazione GitHub:', syncError);
+                            const reason = syncError instanceof Error ? syncError.message : 'Errore sconosciuto.';
+                            syncMessage += ` Sincronizzazione GitHub non riuscita: ${reason}`;
+                        }
+
                         isFinishing.current = true;
                         activeSessionStore.clearSession(); // Pulisce lo store dopo il salvataggio
 
-                        Alert.alert('Allenamento Concluso! 💪', 'Sessione salvata nello storico.', [
+                        Alert.alert('Allenamento Concluso! 💪', syncMessage, [
                             { text: 'OK', onPress: () => navigation.navigate('WorkoutsList') },
                         ]);
                     } catch (error) {
+                        isSavingSession.current = false;
                         console.error('Errore durante il salvataggio della sessione:', error);
                         Alert.alert('Errore', 'Impossibile salvare i dati della sessione.');
                     }

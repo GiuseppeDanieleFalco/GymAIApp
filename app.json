@@ -33,7 +33,8 @@
       "expo-sqlite",
       "expo-font",
       "expo-video",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-secure-store"
     ],
     "extra": {
       "eas": {

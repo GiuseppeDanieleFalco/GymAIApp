@@ -15,6 +15,7 @@ import WorkoutHistoryScreen from './src/screens/WorkoutHistoryScreen';
 import WorkoutFormScreen from './src/screens/WorkoutFormScreen';
 import ExerciseProgressScreen from './src/screens/ExerciseProgressScreen';
 import WorkoutGroupsScreen from './src/screens/WorkoutGroupsScreen';
+import SettingsScreen from './src/screens/SettingsScreen';
 
 const Stack = createNativeStackNavigator();
 
@@ -95,6 +96,11 @@ export default function App() {
           name="WorkoutGroups"
           component={WorkoutGroupsScreen}
           options={{ title: 'Gestione Gruppi' }}
+        />
+        <Stack.Screen
+          name="Settings"
+          component={SettingsScreen}
+          options={{ title: 'Impostazioni' }}
         />
       </Stack.Navigator>
     </NavigationContainer>
