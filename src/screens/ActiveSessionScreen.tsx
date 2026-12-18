@@ -27,7 +27,7 @@ import { useRestTimerNotifications } from '../hooks/useRestTimerNotifications';
 import { syncCompletedWorkout } from '../services/githubWorkoutSync';
 
 type RootStackParamList = {
-    ActiveSession: { workoutId: string; workoutTitle: string };
+    ActiveSession: { workoutId: string; workoutTitle?: string };
 };
 
 type ActiveSessionRouteProp = RouteProp<RootStackParamList, 'ActiveSession'>;
@@ -51,9 +51,10 @@ const parseStringArray = (value: string | null | undefined): string[] => {
 export default function ActiveSessionScreen() {
     const route = useRoute<ActiveSessionRouteProp>();
     const navigation = useNavigation<any>();
-    const { workoutId, workoutTitle } = route.params;
-
     const activeSessionStore = useActiveSessionStore();
+    const { workoutId } = route.params;
+    const workoutTitle = route.params.workoutTitle ?? activeSessionStore.workoutTitle ?? 'Allenamento';
+
     const isResumingRef = useRef(activeSessionStore.workoutId === workoutId && activeSessionStore.exercises.length > 0);
 
     const [exercises, setExercises] = useState<ExerciseItem[]>(isResumingRef.current ? activeSessionStore.exercises : []);

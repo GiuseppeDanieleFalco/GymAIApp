@@ -11,7 +11,6 @@ const GITHUB_API_HEADERS = {
 interface SessionExercise extends Record<string, unknown> {
     session_id: string;
     name: string;
-    weekday: null;
     completed_at: string;
     session_duration_minutes: number;
     session_duration_seconds: number;
@@ -215,7 +214,6 @@ export const syncCompletedWorkout = async ({
     const session: SessionExercise = {
         session_id: sessionId,
         name: `${workoutTitle} — ${completedAt.slice(0, 10)}`,
-        weekday: null,
         completed_at: completedAt,
         session_duration_minutes: Math.max(1, Math.round(durationSeconds / 60)),
         session_duration_seconds: durationSeconds,

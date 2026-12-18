@@ -309,7 +309,10 @@ export default function WorkoutDetailScreen({ route, navigation }: any) {
             <View style={styles.footerBar}>
                 <TouchableOpacity
                     style={styles.startButton}
-                    onPress={() => navigation.navigate('ActiveSession', { workoutId: workout.id })}
+                    onPress={() => navigation.navigate('ActiveSession', {
+                        workoutId: workout.id,
+                        workoutTitle: workout.title,
+                    })}
                 >
                     <Ionicons name="play" size={20} color="#FFF" style={{ marginRight: 8 }} />
                     <Text style={styles.startButtonText}>Inizia Allenamento</Text>
